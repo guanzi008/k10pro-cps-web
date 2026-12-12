@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>UV-K10 Pro 写频</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-titlebar" id="appTitleBar" data-active="true">
+      <div class="app-title-drag"><span>UV-K10 Pro <span class="app-title-role">写频</span></span></div>
+    </header>
+
+    <div class="content-shell">
+      <label class="mobile-navigation">
+        <span>功能</span>
+        <select id="mobileNavigation"></select>
+      </label>
+      <nav class="sidebar" aria-label="功能导航">
+        <div class="nav-group" role="group" aria-label="写频">
+          <span class="nav-heading" aria-hidden="true">写频</span>
+          <button class="nav-item active" data-tab="overview" type="button" aria-current="page">设备</button>
+          <button class="nav-item" data-tab="channels" type="button">信道</button>
+          <button class="nav-item" data-tab="bands" type="button">频率计划</button>
+          <button class="nav-item" data-tab="vfo" type="button">频率模式（VFO）</button>
+          <button class="nav-item" data-tab="settings" type="button">电台设置</button>
+          <button class="nav-item" data-tab="data" type="button">列表与联系人</button>
+          <button class="nav-item" data-tab="broadcast" type="button">广播预设</button>
+        </div>
+        <div class="nav-group" role="group" aria-label="文件">
+          <span class="nav-heading" aria-hidden="true">文件</span>
+          <button class="nav-item" data-tab="project" type="button">离线工程</button>
+          <button class="nav-item" data-tab="backup" type="button">备份与恢复</button>
+          <button class="nav-item" data-tab="resource" type="button">字库与资源</button>
+          <button class="nav-item" data-tab="picture" type="button">开机图</button>
+        </div>
+        <div class="nav-group" role="group" aria-label="维护">
+          <span class="nav-heading" aria-hidden="true">维护</span>
+          <button class="nav-item" data-tab="firmware" type="button">固件升级</button>
+          <button class="nav-item" data-tab="security" type="button">密码与认证<span class="nav-badge hidden" id="authBadge" aria-label="需要认证">!</span></button>
+          <button class="nav-item" data-tab="regions" type="button">配置区域</button>
+          <button class="nav-item" data-tab="nor" type="button">NOR 存储区</button>
+          <button class="nav-item" data-tab="logs" type="button">操作日志<span class="nav-badge hidden" id="logBadge">0</span></button>
+        </div>
+      </nav>
+
+      <div class="workspace">
+        <section class="connection-panel" id="connectionBar" aria-label="写频连接">
+          <div class="connection-main">
+            <label class="field compact-field" id="appPortField">
+              <span>串口</span>
+              <select id="portSelect"><option value="">未发现串口</option></select>
+            </label>
+            <button class="btn" id="refreshPortsBtn" type="button">刷新</button>
+            <button class="btn hidden" id="chooseWebPortBtn" type="button">授权 USB…</button>
+            <button class="btn btn-primary" id="connectBtn" type="button" disabled>连接电台</button>
+            <button class="btn" id="openBluetoothBtn" type="button" aria-haspopup="dialog">蓝牙连接…</button>
+            <button class="btn hidden" id="disconnectBtn" type="button" disabled>断开连接</button>
+            <span class="connection-project hidden" id="connectionProject"></span>
+          </div>
+          <div class="connection-state" role="status"><span class="status-dot" id="connectionDot" aria-hidden="true"></span><span id="connectionText">未连接</span></div>
+        </section>
+
+        <div class="busy-strip hidden" id="busyStrip" aria-live="polite">
+          <div class="busy-row">
+            <span class="spinner running" aria-hidden="true"></span>
+            <strong id="busyTitle"></strong>
+            <span class="progress-label" id="progressLabel"></span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <main class="main-area">
+          <section class="view active" data-view="overview">
+            <div class="section-head"><h1>设备</h1></div>
+            <div class="overview-layout">
+              <article class="panel device-panel">
+                <div class="panel-head"><h2 id="deviceVersion">未连接电台</h2></div>
+                <p class="device-meta" id="deviceMeta">接好数据线并正常开机，然后选择串口。</p>
+                <div class="device-flags" id="deviceFlags"></div>
+                <div class="device-details hidden" id="deviceDetails"></div>
+                <div class="button-row hidden" id="deviceTools">
+                <button class="btn" id="readDeviceInfoBtn" type="button">读取设备信息</button>
+                  <button class="btn" type="button" data-goto="channels">打开信道表</button>
+                  <button class="btn" id="rebootRadioBtn" type="button" disabled>重启电台</button>
+                </div>
+              </article>
+              <article class="panel overview-files">
+                <div class="panel-head"><h2>设备数据</h2></div>
+                <button class="overview-link" type="button" data-goto="project">打开或新建工程<span aria-hidden="true">›</span></button>
+                <button class="overview-link" type="button" data-goto="backup">备份与恢复<span aria-hidden="true">›</span></button>
+              </article>
+            </div>
+          </section>
+
+          <section class="view" data-view="nor">
+            <div class="section-head">
+              <div><h1>NOR 存储区</h1><p>外置 NOR 容量 4 MiB。原厂 CPS 可读地址止于 0x1FEFFF。</p></div>
+              <div class="section-actions"><button class="btn" data-goto="backup" type="button">备份校准文件</button><button class="btn btn-primary" id="readCalibrationBtn" type="button">读取校准</button></div>
+            </div>
+            <div class="panel nor-calibration">
+              <div class="panel-head"><div><h2>校准扇区</h2><p class="mono">0x020000–0x020FFF · 4 KiB</p></div></div>
+              <div id="calibrationOverview" class="calibration-overview"></div>
+              <details class="nor-details" id="calibrationValues">
+                <summary>校准数据与微调</summary>
+                <div class="table-wrap nor-table-wrap">
+                  <table class="data-table calibration-table">
+                    <thead><tr><th>频段</th><th>RSSI 零点</th><th>静噪基值 / 斜率</th><th>发射偏置三点</th><th>PA 增益</th><th>噪声分级</th></tr></thead>
+                    <tbody id="calibrationTable"></tbody>
+                  </table>
+                </div>
+                <form class="calibration-form" id="calibrationForm">
+                  <label class="field"><span>范围</span><select id="calibrationBand"></select></label>
+                  <label class="field"><span>项目</span><select id="calibrationField"></select></label>
+                  <label class="field"><span>数值</span><input id="calibrationValue" type="number" step="1" required></label>
+                  <button class="btn" id="previewCalibrationBtn" type="submit">预检微调</button>
+                </form>
+                <p class="summary-note" id="calibrationNote"></p>
+                <div class="form-error hidden" id="calibrationError" role="alert"></div>
+                <div class="summary-block hidden" id="calibrationOther"></div>
+              </details>
+            </div>
+            <div class="panel nor-map">
+              <div class="panel-head"><h2>地址地图</h2></div>
+              <div class="table-wrap nor-table-wrap">
+                <table class="data-table"><thead><tr><th>NOR 地址范围</th><th>用途</th><th>内容</th></tr></thead><tbody id="norMapBody"></tbody></table>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" data-view="security">
+            <div class="section-head">
+              <div><h1>密码与认证</h1></div>
+
+            </div>
+
+            <div class="security-summary panel">
+              <div class="security-status"><span>编程密码</span><strong id="securityPasswordState">未连接</strong></div>
+              <div class="security-status"><span>认证状态</span><strong id="securityAuthState">未认证</strong></div>
+              <div class="security-status"><span>开机密码保护</span><strong id="securityLockState">未知</strong></div>
+              <div class="security-status"><span>协议 / 参数版本</span><strong id="securityVersionState">未知</strong></div>
+              <div class="security-status"><span>写频范围</span><strong id="securityWriteState">未知</strong></div>
+              <div class="security-status"><span>写频权限</span><strong id="securityWritableNote">连接后显示</strong></div>
+            </div>
+
+            <div class="two-column equal security-top">
+              <article class="panel">
+                <div class="panel-head"><div><h2>解锁写频</h2></div></div>
+                <form id="authForm" class="form-grid compact-form">
+                  <label class="field full-span"><span>当前编程密码</span><input id="authPassword" type="password" autocomplete="off" maxlength="32"></label>
+                  <div class="form-error hidden full-span" id="authError" role="alert"></div>
+                  <div class="form-actions full-span"><button class="btn btn-primary" id="authSubmitBtn" type="submit">验证密码</button></div>
+                </form>
+                <div class="security-note" id="authHint">连接电台后可验证编程密码。</div>
+              </article>
+              <article class="panel">
+                <div class="panel-head"><div><h2>开机数字密码</h2><p>电台开机时输入 6 位数字。</p></div></div>
+                <form id="startupPasswordForm" class="form-grid compact-form">
+                  <label class="field full-span"><span>新开机数字密码</span><input id="startupPassword" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="6 位数字"></label>
+                  <label class="check-inline full-span"><input id="startupPasswordDisable" type="checkbox"><span>清除开机数字密码</span></label>
+                  <div class="form-error hidden full-span" id="startupPasswordError" role="alert"></div>
+                  <div class="form-actions full-span"><button class="btn btn-primary" id="saveStartupPasswordBtn" type="submit">修改开机密码</button></div>
+                </form>
+                <div class="security-note" id="startupPasswordHint" aria-live="polite">连接电台后查看保护状态。</div>
+              </article>
+            </div>
+
+            <article class="panel security-programming">
+              <div class="panel-head"><div><h2>修改编程密码</h2><p>修改成功后需要用新密码重新连接。</p></div></div>
+              <form id="programmingPasswordForm" class="form-grid compact-form">
+                <label class="field"><span>当前编程密码（设备已设置时必填）</span><input id="programmingCurrentPassword" type="password" autocomplete="off" maxlength="32"></label>
+                <label class="check-inline"><input id="programmingPasswordDisable" type="checkbox"><span>清除编程密码</span></label>
+                <label class="field"><span>新编程密码（UTF-8 ≤ 32 B）</span><input id="programmingNewPassword" type="password" autocomplete="off" maxlength="32"></label>
+                <label class="field"><span>确认新编程密码</span><input id="programmingConfirmPassword" type="password" autocomplete="off" maxlength="32"></label>
+                <div class="form-error hidden full-span" id="programmingPasswordError" role="alert"></div>
+                <div class="form-actions full-span"><button class="btn btn-primary" id="saveProgrammingPasswordBtn" type="submit">修改编程密码</button></div>
+              </form>
+              <div class="security-note">清除密码时留空「新编程密码」和确认框。写入失败后请重新连接核对。</div>
+            </article>
+
+          </section>
+
+          <section class="view" data-view="channels">
+            <div class="section-head">
+              <div><h1>信道</h1><p>直接在表格内编辑。核对草稿后点「写入电台」。</p></div>
+              <div class="section-actions">
+                <button class="btn" id="readChannelsBtn" type="button">读取信道</button>
+                <button class="btn" id="importChannelCsvBtn" type="button">导入官方 CSV</button>
+                <button class="btn" id="exportChannelCsvBtn" type="button">导出官方 CSV</button>
+                <button class="btn btn-primary" id="writeChannelGridBtn" type="button" disabled>写入电台</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <input id="channelSearch" class="input search-input" placeholder="搜索编号、名称、频率或频段">
+              <select id="channelBandFilter" class="select"><option value="">全部频段</option></select>
+              <select id="channelScope" class="select" aria-label="信道显示范围" disabled>
+                <option value="all">全部槽位</option><option value="">有效信道</option>
+              </select>
+              <span class="toolbar-note" id="channelCount" aria-live="polite">尚未读取</span>
+              <span class="toolbar-note" id="channelDraftCount" aria-live="polite"></span>
+            </div>
+            <div class="channel-toolbar">
+              <div class="inline-actions" id="channelPager" aria-label="信道分页">
+                <button class="btn" id="previousChannelPageBtn" type="button" disabled>上一页</button>
+                <span class="toolbar-note" id="channelPageStatus" aria-live="polite">第 1 / 1 页</span>
+                <button class="btn" id="nextChannelPageBtn" type="button" disabled>下一页</button>
+                <select class="select" id="channelPageSize" aria-label="每页信道数">
+                  <option value="15">每页 15 条</option><option value="30">每页 30 条</option>
+                  <option value="50">每页 50 条</option><option value="100">每页 100 条</option>
+                  <option value="200">每页 200 条</option>
+                </select>
+              </div>
+              <div class="inline-actions">
+                <span class="toolbar-note" id="channelSelectionCount" aria-live="polite">已选 0 条</span>
+                <button class="btn" id="copyChannelsBtn" type="button" disabled>复制选中</button>
+                <button class="btn" id="clearChannelSelectionBtn" type="button" disabled>清除选择</button>
+                <button class="btn" id="discardChannelDraftsBtn" type="button" disabled>撤销草稿</button>
+              </div>
+            </div>
+            <form class="panel channel-copy-form hidden" id="channelCopyForm">
+              <label class="field"><span>粘贴起始编号</span><input id="channelCopyFirst" type="number" min="1" max="999" required></label>
+              <span class="toolbar-note" id="channelCopyRange"></span>
+              <button class="btn btn-primary" id="pasteChannelsBtn" type="submit">粘贴到表格</button>
+              <button class="btn" id="cancelChannelCopyBtn" type="button">取消</button>
+            </form>
+            <div class="table-wrap panel flush" id="channelTableScroll" tabindex="0" role="region" aria-label="信道列表">
+              <table class="data-table channel-table">
+                <thead><tr id="channelTableHead"><th class="channel-drag-col">排序</th><th class="channel-select-col"><input id="selectChannelPage" type="checkbox" aria-label="选择本页有内容的信道" disabled></th><th class="channel-slot-col">编号</th></tr></thead>
+                <tbody id="channelTableBody"></tbody>
+              </table>
+            </div>
+            <div class="summary-block hidden" id="channelCsvSummary"></div>
+          </section>
+
+          <section class="view" data-view="project">
+            <div class="section-head">
+              <div><h1>离线工程</h1><p>打开或新建原厂 DAT，也可从已连接的电台导出 17 个配置区。</p></div>
+              <div class="section-actions"><span class="chip" id="projectModeChip">未打开工程</span></div>
+            </div>
+            <div class="two-column equal">
+              <article class="panel">
+                <div class="panel-head"><div><h2>打开与导出</h2><p>打开 DAT 将切换到离线编辑。</p></div></div>
+                <div class="button-row">
+                  <button class="btn btn-primary" id="openDatBtn" type="button">打开官方 DAT</button>
+                  <button class="btn" id="newDatBtn" type="button">新建空白工程</button>
+                </div>
+                <p class="muted">选择 UV-K10 Pro 原厂 CPS 保存的 DAT 配置文件。</p>
+                <div class="button-row"><button class="btn" id="exportDatBtn" type="button" disabled>导出电台 / 工程 DAT</button></div>
+              </article>
+              <article class="panel">
+                <div class="panel-head"><div><h2>工程状态</h2></div><button class="btn" id="refreshProjectBtn" type="button">刷新</button></div>
+                <div id="projectStatus" class="drop-placeholder">尚未打开 DAT 工程。</div>
+                <div id="projectSummary" class="summary-block hidden"></div>
+                <div id="projectWarnings" class="summary-block hidden"></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="view" data-view="vfo">
+            <div class="section-head">
+              <div><h1>频率模式（VFO）</h1></div>
+              <div class="section-actions"><button class="btn" id="readVfoBtn" type="button">读取 VFO</button></div>
+            </div>
+            <div class="table-wrap panel flush">
+              <table class="data-table">
+                <thead><tr><th>位置</th><th>名称</th><th>接收频率</th><th>模式</th><th>功率</th><th>带宽</th><th>状态</th><th class="actions-col">操作</th></tr></thead>
+                <tbody id="vfoTableBody"><tr><td colspan="8"><div class="empty-state">连接电台或打开 DAT 后点击“读取 VFO”。</div></td></tr></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="view" data-view="settings">
+            <div class="section-head">
+              <div><h1>电台设置</h1></div>
+              <div class="section-actions">
+                <select id="settingsGroup" class="select"><option value="">读取后选择分组</option></select>
+                <button class="btn" id="readSettingsBtn" type="button">读取设置</button>
+                <button class="btn" id="readHiddenSettingsBtn" type="button">隐藏设置</button>
+                <button class="btn hidden" id="unlockHiddenSettingsBtn" type="button">认证隐藏功能…</button>
+                <button class="btn hidden" id="openHiddenBandPlanBtn" data-goto="bands" type="button">打开频率计划</button>
+                <button class="btn btn-primary" id="saveSettingsBtn" type="button" disabled>预检并保存</button>
+              </div>
+            </div>
+            <div id="settingsSummary" class="summary-block hidden"></div>
+            <div id="settingsFields" class="settings-fields panel"><div class="empty-state">尚未读取设置。</div></div>
+          </section>
+
+          <section class="view" data-view="data">
+            <div class="section-head">
+              <div><h1>列表与联系人</h1></div>
+              <div class="section-actions"><span class="chip" id="dataModeChip">未读取</span></div>
+            </div>
+            <div class="segmented" role="tablist" aria-label="扫描联系人短信">
+              <button class="segmented-item active" data-data-pane="scan" type="button">扫描列表</button>
+              <button class="segmented-item" data-data-pane="contacts" type="button">联系人</button>
+              <button class="segmented-item" data-data-pane="messages" type="button">预置短信</button>
+            </div>
+
+            <div class="data-pane active" data-pane="scan">
+              <div class="toolbar">
+                <button class="btn" id="readScanBtn" type="button">读取 32 组扫描列表</button>
+                <select id="scanListSelect" class="select"><option value="">读取后选择列表</option></select>
+                <span class="toolbar-note" id="scanStatus">尚未读取</span>
+              </div>
+              <div class="two-column equal">
+                <article class="panel">
+                  <div class="panel-head"><div><h2>列表属性</h2></div></div>
+                  <form id="scanForm" class="form-grid">
+                    <label class="field full-span"><span>名称（最长 10 B）</span><input id="scanName" maxlength="10" placeholder="GB2312/GBK"></label>
+                    <label class="field"><span>优先信道 1</span><select id="scanPriority1"></select></label>
+                    <label class="field"><span>优先信道 2</span><select id="scanPriority2"></select></label>
+                    <label class="field full-span"><span>成员（用逗号或空格分隔 CH001–CH999）</span><textarea id="scanMembers" rows="7" placeholder="CH001, CH002, CH010"></textarea></label>
+                    <div class="form-error hidden" id="scanError" role="alert"></div>
+                    <div class="form-actions"><button class="btn btn-primary" id="saveScanBtn" type="submit">预检并保存扫描列表</button></div>
+                  </form>
+                </article>
+                <article class="panel">
+                  <div class="panel-head"><div><h2>优先项与成员</h2></div></div>
+                  <div class="notice-list">
+                    <div><strong>空</strong><span>存储值 65535，表示未指定优先信道。</span></div>
+                    <div><strong>当前</strong><span>存储值 0x5A5A，表示当前信道；其余值为信道号减 1。</span></div>
+                    <div><strong>成员</strong><span>最多 48 个，不允许重复。界面显示 CH001，实际存储索引为 0。</span></div>
+                    <div><strong>名称</strong><span>固定 10 B，中文通常最多 5 个汉字，剩余字节填零。</span></div>
+                  </div>
+                  <div id="scanSummary" class="summary-block hidden"></div>
+                </article>
+              </div>
+            </div>
+
+            <div class="data-pane" data-pane="contacts">
+              <div class="toolbar">
+                <select id="contactKind" class="select"><option value="dtmf">DTMF 联系人</option><option value="five_tone">五音联系人</option></select>
+                <button class="btn" id="readContactsBtn" type="button">读取联系人</button>
+                <select id="contactSelect" class="select"><option value="">读取后选择联系人</option></select>
+                <span class="toolbar-note" id="contactStatus">尚未读取</span>
+              </div>
+              <div class="two-column equal">
+                <article class="panel">
+                  <div class="panel-head"><div><h2>联系人编辑</h2></div></div>
+                  <form id="contactForm" class="form-grid">
+                    <label class="field"><span>名称（最长 16 B）</span><input id="contactName" maxlength="16" placeholder="GB2312/GBK"></label>
+                    <label class="field"><span>代码（0–9，最多 8 位）</span><input id="contactCode" maxlength="8" inputmode="numeric" pattern="[0-9]*"></label>
+                    <div class="form-error hidden" id="contactError" role="alert"></div>
+                    <div class="form-actions"><button class="btn btn-primary" id="saveContactBtn" type="submit">预检并保存联系人</button></div>
+                  </form>
+                </article>
+                <article class="panel">
+                  <div class="panel-head"><div><h2>名称和号码</h2></div></div>
+                  <div class="notice-list">
+                    <div><strong>名称</strong><span>16 B，使用 GB2312/GBK；空字节后的内容不再显示。</span></div>
+                    <div><strong>代码</strong><span>8 B ASCII，只允许数字 0–9；空代码是有效记录。</span></div>
+                    <div><strong>类型</strong><span>DTMF 与五音联系人分别存放在不同区域。</span></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="data-pane" data-pane="messages">
+              <div class="toolbar">
+                <button class="btn" id="readMessagesBtn" type="button">读取 64 条预置短信</button>
+                <select id="messageSelect" class="select"><option value="">读取后选择短信</option></select>
+                <span class="toolbar-note" id="messageStatus">尚未读取</span>
+              </div>
+              <div class="instruction-box">请从第 1 条开始按顺序启用短信。官方 CPS 在第一条未启用处停止显示。</div>
+              <div class="two-column equal">
+                <article class="panel">
+                  <div class="panel-head"><div><h2>短信编辑</h2></div></div>
+                  <form id="messageForm" class="form-grid">
+                    <label class="check-inline full-span"><input id="messageActive" type="checkbox"><span>启用此记录（写入正确的索引值）</span></label>
+                    <label class="field full-span"><span>文本（ASCII，最多 48 B）</span><textarea id="messageText" rows="4" maxlength="48"></textarea></label>
+                    <div class="form-error hidden" id="messageError" role="alert"></div>
+                    <div class="form-actions"><button class="btn btn-primary" id="saveMessageBtn" type="submit">预检并保存短信</button></div>
+                  </form>
+                </article>
+                <article class="panel">
+                  <div class="panel-head"><div><h2>当前记录状态</h2></div></div>
+                  <div id="messageDetail" class="summary-block"></div>
+                </article>
+              </div>
+              <div class="table-wrap panel flush message-table-wrap">
+                <table class="data-table"><thead><tr><th>#</th><th>启用</th><th>索引原值</th><th>CPS 可见</th><th>文本</th></tr></thead><tbody id="messageTableBody"><tr><td colspan="5"><div class="empty-state">读取后显示 64 条记录。</div></td></tr></tbody></table>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" data-view="broadcast">
+            <div class="section-head">
+              <div><h1>广播预设</h1><p>在表格内编辑。0 号台位为当前频率。</p></div>
+              <div class="section-actions">
+                <button class="btn" id="broadcastSettingsBtn" type="button" aria-controls="broadcastSettings" aria-expanded="false" disabled>广播设置</button>
+                <button class="btn btn-primary" id="writeBroadcastBtn" type="button" disabled>保存台位</button>
+              </div>
+            </div>
+            <div class="toolbar broadcast-toolbar">
+              <select id="broadcastChip" class="select" aria-label="收音芯片"><option value="si4732">Si4732</option><option value="bk1080">BK1080</option></select>
+              <button class="btn btn-primary" id="readBroadcastBtn" type="button">读取广播</button>
+              <div id="broadcastBands" class="segmented broadcast-bands" role="group" aria-label="广播频段"></div>
+              <span class="toolbar-note" id="broadcastStatus" role="status">尚未读取</span>
+            </div>
+            <article class="panel broadcast-settings hidden" id="broadcastSettings">
+              <form id="broadcastHeaderForm" class="form-grid compact-form">
+                <label class="field"><span>模式</span><select id="radioHeaderMode"><option value="0">模式 0</option><option value="1">模式 1</option></select></label>
+                <label class="field"><span>当前台位索引</span><input id="radioHeaderChannelIndex" type="number" min="0" max="127"></label>
+                <label class="field"><span>AGC</span><input id="radioHeaderAgc" type="number" min="0" max="37"></label>
+                <label class="field"><span>FM 步进</span><select id="radioHeaderFmStep"><option value="0">50 kHz</option><option value="1">100 kHz</option><option value="2">200 kHz</option></select></label>
+                <label class="field"><span>AM 步进</span><select id="radioHeaderAmStep"><option value="0">1 kHz</option><option value="1">5 kHz</option><option value="2">10 kHz</option></select></label>
+                <label class="field"><span>SSB 步进</span><select id="radioHeaderSsbStep"><option value="0">1 kHz</option><option value="1">5 kHz</option><option value="2">10 kHz</option></select></label>
+                <label class="field"><span>AM 带宽索引</span><input id="radioHeaderAmBandwidth" type="number" min="0" max="6"></label>
+                <label class="field"><span>SSB 带宽索引</span><input id="radioHeaderSsbBandwidth" type="number" min="0" max="5"></label>
+                <div class="form-error hidden full-span" id="broadcastHeaderError" role="alert"></div>
+                <div class="form-actions full-span"><button class="btn btn-primary" id="saveBroadcastHeaderBtn" type="submit">检查并保存设置</button></div>
+              </form>
+            </article>
+            <div class="channel-toolbar" aria-label="广播台位显示和编辑">
+              <div class="inline-actions">
+                <select class="select" id="broadcastScope" aria-label="台位显示范围"><option value="all">全部台位</option><option value="saved">已存台</option></select>
+                <button class="btn" id="previousBroadcastPageBtn" type="button" disabled>上一页</button>
+                <span class="toolbar-note" id="broadcastPageStatus" aria-live="polite">第 1 / 1 页</span>
+                <button class="btn" id="nextBroadcastPageBtn" type="button" disabled>下一页</button>
+                <select class="select" id="broadcastPageSize" aria-label="每页广播台位数">
+                  <option value="15">每页 15 条</option><option value="30" selected>每页 30 条</option><option value="50">每页 50 条</option><option value="100">每页 100 条</option>
+                </select>
+              </div>
+              <div class="inline-actions">
+                <span class="toolbar-note" id="broadcastDraftCount" aria-live="polite"></span>
+                <button class="btn" id="discardBroadcastDraftsBtn" type="button" disabled>撤销草稿</button>
+              </div>
+            </div>
+            <div class="form-error hidden" id="broadcastStationError" role="alert"></div>
+            <div class="table-wrap panel flush" id="broadcastTableScroll" tabindex="0" role="region" aria-label="广播台位表">
+              <table class="data-table broadcast-table">
+                <thead><tr><th>台位</th><th>频率（MHz）</th><th>解调</th><th>BFO（Hz）</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody id="broadcastTableBody"><tr><td colspan="6"><div class="empty-state">读取广播后台位显示在这里。</div></td></tr></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="view" data-view="bands">
+            <div class="section-head">
+              <h1>频率计划</h1>
+              <div class="section-actions"><button class="btn hidden" id="unlockHiddenBandsBtn" type="button">认证隐藏功能…</button><button class="btn btn-primary" id="readBandsBtn" type="button">读取计划</button></div>
+            </div>
+            <div class="band-workspace panel flush">
+              <aside class="band-sidebar" aria-label="频率方案">
+                <h2>方案</h2>
+                <nav id="bandPlanList" aria-label="查看方案"></nav>
+              </aside>
+              <div class="band-content">
+                <div class="band-table-head">
+                  <h2 id="bandTableTitle">当前使用</h2>
+                  <span class="band-source" id="bandActiveName"></span>
+                </div>
+                <form class="band-selection hidden" id="bandSelectionForm">
+                  <label class="field compact-field"><span>切换方案</span><select id="bandsSelectedGroup"></select></label>
+                  <button class="btn" id="saveBandSelectionBtn" type="submit" disabled>应用到电台</button>
+                  <div class="form-error hidden" id="bandSelectionError" role="alert"></div>
+                </form>
+                <form class="band-selection hidden" id="bandGroupForm">
+                  <label class="field band-group-name"><span>方案名称</span><input id="bandGroupName" maxlength="8" title="最多 8 字节，中文占 2 字节"></label>
+                  <label class="check-inline"><input id="bandGroupEnabled" type="checkbox"><span>启用方案</span></label>
+                  <button class="btn" id="saveBandGroupBtn" type="submit" disabled>保存方案设置</button>
+                  <div class="form-error hidden" id="bandGroupError" role="alert"></div>
+                </form>
+                <div class="band-table-scroll">
+                  <table class="data-table band-table" aria-labelledby="bandTableTitle">
+                    <thead><tr><th scope="col">频段</th><th scope="col">接收范围（MHz）</th><th scope="col">发射范围（MHz）</th><th scope="col" class="band-edit-col" id="bandActionHead">操作</th></tr></thead>
+                    <tbody id="bandTableBody"></tbody>
+                  </table>
+                </div>
+                <div id="bandsWarnings" class="band-warnings hidden" role="status"></div>
+                <form class="band-editor hidden" id="bandRowForm">
+                  <h3 id="bandRowTitle"></h3>
+                  <div class="band-editor-fields">
+                    <fieldset>
+                      <legend>接收</legend>
+                      <label class="check-inline"><input id="bandRxEnabled" type="checkbox"><span>启用接收</span></label>
+                      <div class="band-pair">
+                        <label class="field"><span>起点（MHz）</span><input id="bandRxStart" type="number" step="0.00001" required></label>
+                        <label class="field"><span>终点（MHz）</span><input id="bandRxEnd" type="number" step="0.00001" required></label>
+                      </div>
+                    </fieldset>
+                    <fieldset>
+                      <legend>发射</legend>
+                      <label class="check-inline"><input id="bandTxEnabled" type="checkbox"><span>启用发射</span></label>
+                      <div class="band-pair">
+                        <label class="field"><span>起点（MHz）</span><input id="bandTxStart" type="number" step="0.00001" required></label>
+                        <label class="field"><span>终点（MHz）</span><input id="bandTxEnd" type="number" step="0.00001" required></label>
+                      </div>
+                    </fieldset>
+                  </div>
+                  <div class="form-error hidden" id="bandRowError" role="alert"></div>
+                  <div class="form-actions">
+                    <button class="btn" id="cancelBandRowBtn" type="button">取消</button>
+                    <button class="btn btn-primary" id="saveBandRowBtn" type="submit" disabled>检查并保存</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" data-view="regions">
+            <div class="section-head">
+              <div><h1>配置区域</h1><p>按 CPS 地址和长度逐块读写。写入前读取当前值并显示差异。</p></div>
+              <div class="section-actions"><span class="chip" id="regionModeChip">未载入</span></div>
+            </div>
+            <div class="region-layout">
+              <aside class="region-list panel flush" id="regionList"></aside>
+              <section class="panel region-editor">
+                <div class="panel-head">
+                  <div><span class="region-category" id="regionCategory"></span><h2 id="regionTitle">尚未读取</h2><p id="regionDescription">从左侧选择区域，然后读取当前字节。</p></div>
+                  <div class="panel-head-actions">
+                    <button class="btn" id="readRegionBtn" type="button" disabled>读取当前区域</button>
+                    <button class="btn" id="resetRegionBtn" type="button" disabled>撤销编辑</button>
+                  </div>
+                </div>
+                <div class="region-meta" id="regionMeta"></div>
+                <textarea class="hex-editor" id="regionHex" spellcheck="false" placeholder="读取后显示十六进制字节；编辑时保持原长度。" disabled></textarea>
+                <div class="editor-footer">
+                  <span id="regionByteInfo">0 B</span>
+                  <button class="btn btn-primary" id="previewRegionBtn" type="button" disabled>预检差异</button>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="view" data-view="backup">
+            <div class="section-head"><div><h1>备份与恢复</h1></div></div>
+            <div class="two-column equal">
+              <article class="panel">
+                <div class="panel-head"><div><h2>保存备份</h2></div></div>
+                <label class="check-row"><input id="backupFullWindow" type="checkbox"><span><strong>完整数据备份</strong><small>读取 CPS 可访问的信道、配置、资源、校准和历史数据。跳过密码区域。</small></span></label>
+                <label class="check-row"><input id="backupChannels" type="checkbox" checked><span><strong>包含 999 条信道</strong><small>包括空信道及对应属性</small></span></label>
+                <label class="check-row"><input id="backupResources" type="checkbox" checked><span><strong>包含资源窗口</strong><small>包括字库等资源，共 384 KiB</small></span></label>
+                <button class="btn btn-primary full-width" id="saveBackupBtn" type="button">读取并保存备份</button>
+                <div id="backupSaveSummary" class="summary-block hidden"></div>
+              </article>
+              <article class="panel">
+                <div class="panel-head"><div><h2>载入备份</h2></div></div>
+                <div class="drop-placeholder" id="backupPlaceholder">尚未选择备份文件</div>
+                <div id="backupSummary" class="summary-block hidden"></div>
+                <div class="button-row">
+                  <button class="btn" id="chooseBackupBtn" type="button">选择备份文件</button>
+                  <button class="btn btn-danger" id="restoreBackupBtn" type="button" disabled>恢复到此电台</button>
+                </div>
+              </article>
+            </div>
+            <article class="panel calibration-backup">
+              <div class="panel-head"><div><h2>独立校准文件</h2><p>保存同一台电台的 4 KiB 原始校准扇区。</p></div><button class="btn" id="saveCalibrationBtn" type="button">备份校准文件…</button></div>
+              <div class="summary-block hidden" id="calibrationBackupSummary"></div>
+            </article>
+          </section>
+
+          <section class="view" data-view="firmware">
+            <div class="section-head"><div><h1>固件升级</h1></div></div>
+            <article class="panel firmware-file">
+              <div class="firmware-file-row">
+                <button class="btn" id="chooseFirmwareBtn" type="button">选择固件…</button>
+                <div class="firmware-file-label">
+                  <strong id="firmwareFileName">尚未选择 .bin 文件</strong>
+                  <span id="firmwareFileMeta"></span>
+                </div>
+                <button class="btn btn-primary" id="openFirmwareWizardBtn" type="button" aria-haspopup="dialog">固件升级</button>
+              </div>
+              <details class="firmware-file-details hidden" id="firmwareDetails">
+                <summary>文件校验详情</summary>
+                <div id="firmwareReport" class="summary-block"></div>
+              </details>
+              <p class="firmware-outcome hidden" id="firmwareOutcome" role="status"></p>
+            </article>
+          </section>
+
+          <section class="view" data-view="resource">
+            <div class="section-head"><div><h1>字库与资源</h1></div></div>
+            <div class="two-column equal">
+              <article class="panel">
+                <div class="panel-head"><div><h2>选择 .ZK</h2></div></div>
+                <button class="btn full-width" id="chooseResourceBtn" type="button">选择官方资源文件</button>
+                <div id="resourcePlaceholder" class="drop-placeholder">尚未选择资源文件</div>
+                <div id="resourceSummary" class="summary-block hidden"></div>
+              </article>
+              <article class="panel">
+                <div class="panel-head"><div><h2>写入前备份</h2></div></div>
+                <p class="muted">写入资源前，请保存包含信道和资源的备份。</p>
+                <div id="resourceBackupStatus" class="drop-placeholder">尚未完成写前备份</div>
+                <div class="button-row vertical-mobile">
+                  <button class="btn" id="backupResourceBtn" type="button" disabled>保存写前备份</button>
+                  <button class="btn btn-danger" id="writeResourceBtn" type="button" disabled>写入资源</button>
+                </div>
+              </article>
+            </div>
+            <article class="panel">
+              <div class="panel-head"><div><h2>从电台导出资源窗口</h2></div></div>
+              <div class="inline-fields">
+                <label class="field"><span>导出长度</span><select id="exportResourceSize"><option value="348160">官方 .ZK：348,160 B（0x050000–0x0A4FFF）</option><option value="393216">全窗口：393,216 B（0x050000–0x0AFFFF）</option></select></label>
+                <button class="btn" id="exportResourceBtn" type="button">导出</button>
+              </div>
+              <div id="exportResourceSummary" class="summary-block hidden"></div>
+            </article>
+          </section>
+
+          <section class="view" data-view="picture">
+            <div class="section-head"><div><h1>开机图</h1><p>将 BMP 图片转换为电台使用的 128 × 64 单色开机图。</p></div></div>
+            <div class="picture-grid">
+              <article class="panel picture-panel">
+                <div class="panel-head"><div><h2>读取开机图</h2></div></div>
+                <div class="picture-frame" id="currentPictureFrame"><span>未读取</span></div>
+                <button class="btn full-width" id="readPictureBtn" type="button">从电台读取</button>
+              </article>
+              <article class="panel picture-panel">
+                <div class="panel-head"><div><h2>选择 BMP</h2></div></div>
+                <div class="picture-frame" id="pendingPictureFrame"><span>未选择</span></div>
+                <div id="pictureSummary" class="summary-block hidden"></div>
+                <div class="button-row">
+                  <button class="btn" id="choosePictureBtn" type="button">选择 BMP</button>
+                  <button class="btn btn-danger" id="writePictureBtn" type="button" disabled>写入开机图</button>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="view" data-view="logs">
+            <div class="section-head"><div><h1>操作日志</h1><p>日志在关闭窗口后清空。</p></div><div class="section-actions"><button class="btn" id="clearLogsBtn" type="button">清空</button></div></div>
+            <div class="log-panel panel flush" id="logList"><div class="empty-state">暂无日志。</div></div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="assertive"></div>
+
+  <dialog class="modal-card bluetooth-dialog" id="bluetoothDialog" aria-labelledby="bluetoothTitle">
+    <button class="modal-x" id="bluetoothCloseBtn" type="button" aria-label="关闭">×</button>
+    <h2 id="bluetoothTitle">连接蓝牙电台</h2>
+    <p>请在手台启用蓝牙并进入蓝牙写频页。</p>
+    <label class="field"><span>手台</span><select id="bluetoothDevices"><option value="">正在搜索…</option></select></label>
+    <label class="check-inline bluetooth-extra" id="bluetoothExtra"><input id="bluetoothShowOther" type="checkbox"><span>显示其他蓝牙设备</span></label>
+    <p class="toolbar-note bluetooth-note" id="bluetoothStatus" role="status"></p>
+    <div class="modal-actions">
+      <button class="btn" id="bluetoothScanBtn" type="button">重新搜索</button>
+      <button class="btn btn-primary" id="bluetoothConnectBtn" type="button">连接</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal-card bluetooth-dialog" id="hiddenAuthDialog" aria-labelledby="hiddenAuthTitle">
+    <button class="modal-x" id="hiddenAuthCloseBtn" type="button" aria-label="关闭">×</button>
+    <h2 id="hiddenAuthTitle">认证隐藏功能</h2>
+    <p>输入机身进入「特殊设置」时使用的 4 位口令。当前会话只需认证一次。</p>
+    <form id="hiddenAuthForm">
+      <label class="field"><span>机身特殊设置口令</span><input id="hiddenPassword" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" required></label>
+      <p class="form-error hidden" id="hiddenAuthError" role="alert"></p>
+      <div class="modal-actions"><button class="btn" id="hiddenAuthCancelBtn" type="button">取消</button><button class="btn btn-primary" id="hiddenAuthApplyBtn" type="submit">认证</button></div>
+    </form>
+  </dialog>
+
+  <div class="modal-backdrop hidden" id="firmwareWizard">
+    <div class="modal-card firmware-wizard" role="dialog" aria-modal="true" aria-labelledby="firmwareWizardTitle">
+      <button class="modal-x" id="firmwareWizardClose" type="button" aria-label="关闭">×</button>
+      <h2 id="firmwareWizardTitle" tabindex="-1">选择升级串口</h2>
+
+      <div data-firmware-step="port">
+        <p class="boot-instructions">按住 PTT 开机，看到升级画面后保持按住并接好数据线。</p>
+        <div class="firmware-port-row">
+          <label class="field"><span>升级串口</span><select id="firmwarePort"><option value="">自动检测</option></select></label>
+          <button class="btn" id="refreshFirmwarePortsBtn" type="button">刷新</button>
+          <button class="btn hidden" id="chooseWebFirmwarePortBtn" type="button">授权 USB…</button>
+        </div>
+        <div class="firmware-connection hidden" id="firmwareConnectionNotice">
+          <span id="firmwareConnectionText"></span>
+          <button class="btn btn-small" id="firmwareDisconnectBtn" type="button">断开写频</button>
+        </div>
+        <p class="form-error hidden" id="firmwareBootStatus" role="status"></p>
+        <details class="firmware-file-details hidden" id="firmwareBootDetails">
+          <summary>查看检测详情</summary>
+          <ul class="warning-list" id="firmwareProbeList"></ul>
+        </details>
+      </div>
+
+      <div class="hidden" data-firmware-step="target">
+        <p class="boot-instructions">有多个串口处于升级模式，请选择要升级的电台。</p>
+        <label class="field"><span>目标串口</span><select id="firmwareTarget"></select></label>
+      </div>
+
+      <div class="hidden" data-firmware-step="review">
+        <div class="firmware-review" id="firmwareReview"></div>
+        <button class="btn hidden" id="firmwareReviewChooseBtn" type="button">选择固件…</button>
+        <p class="form-error hidden" id="firmwareReviewError" role="status"></p>
+        <p class="boot-instructions firmware-power-note">核对目标串口。升级期间保持电台供电和数据线连接。</p>
+        <p class="summary-note hidden" id="firmwareSessionNote"></p>
+      </div>
+
+      <div class="hidden" id="firmwareProgress" role="status">
+        <p class="progress-label" id="firmwareProgressLabel"></p>
+        <div class="progress-track"><div class="progress-fill" id="firmwareProgressFill"></div></div>
+      </div>
+
+      <div class="hidden" data-firmware-step="result">
+        <p class="boot-instructions" id="firmwareResultMessage" role="status"></p>
+      </div>
+
+      <div class="modal-actions firmware-wizard-actions">
+        <button class="btn" id="firmwareCancelBtn" type="button">取消</button>
+        <button class="btn hidden" id="firmwareBackBtn" type="button">上一步</button>
+        <button class="btn btn-primary" id="firmwareNextBtn" type="button">下一步</button>
+        <button class="btn btn-danger hidden" id="flashFirmwareBtn" type="button" disabled>开始升级</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <button class="modal-x" id="confirmClose" type="button" aria-label="关闭">×</button>
+
+      <h2 id="confirmTitle">确认操作</h2>
+      <p id="confirmBody"></p>
+      <div class="modal-actions"><button class="btn" id="confirmCancel" type="button">取消</button><button class="btn btn-danger" id="confirmOk" type="button">确认执行</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="channelModal">
+    <div class="modal-card modal-wide" id="channelModalHost" role="dialog" aria-modal="true" aria-labelledby="channelModalTitle">
+      <button class="modal-x" id="channelClose" type="button" aria-label="关闭">×</button>
+
+      <h2 id="channelModalTitle">新建信道</h2>
+      <form id="channelForm">
+        <div class="form-grid" id="channelEditorFields" tabindex="0" aria-label="信道配置字段">
+        <label class="field" id="chNumberField"><span>信道编号</span><input id="chNumber" type="number" min="1" max="999" required></label>
+        <label class="field"><span>接收频率 MHz</span><input id="chFrequency" type="number" min="25" max="580" step="0.00001" required></label>
+        <label class="field"><span>信道名称</span><input id="chName" maxlength="16" placeholder="GB2312/GBK，最长 16 B"></label>
+        <label class="field"><span>差频 MHz</span><input id="chOffset" type="number" min="0" max="99.99999" step="0.00001" value="0"></label>
+        <label class="field"><span>差频方向</span><select id="chDirection"><option value="0">同频 / 关闭</option><option value="1">加差频 +</option><option value="2">减差频 −</option></select></label>
+        <label class="field"><span>步进</span><select id="chStep"></select></label>
+        <label class="field"><span>解调模式</span><select id="chAudio"><option value="0">FM</option><option value="1">AM</option><option value="2">SSB</option><option value="3">CW</option></select></label>
+        <label class="field"><span>发射功率</span><select id="chPower"><option value="0">低功率</option><option value="1">高功率</option><option value="2">超高功率</option></select></label>
+        <label class="field"><span>带宽</span><select id="chNarrow"><option value="false">宽带</option><option value="true">窄带</option></select></label>
+        <label class="field"><span>扰频 0–10</span><input id="chScrambler" type="number" min="0" max="10" value="0"></label>
+        <label class="field"><span>扫描列表</span><select id="chScanList"></select></label>
+        <label class="field"><span>静噪 0–9</span><input id="chSquelch" type="number" min="0" max="9" value="1"></label>
+        <label class="field"><span>接收亚音类型</span><select id="chRxToneType"><option value="0">无</option><option value="1">CTCSS</option><option value="2">DCS-N</option><option value="3">DCS-I</option><option value="4">RAW23</option><option value="5">RAW24</option></select></label>
+        <label class="field"><span>接收亚音值</span><input id="chRxToneValue" type="text" placeholder="CTCSS 88.5 / DCS 023 / 0x1234"></label>
+        <label class="field"><span>发射亚音类型</span><select id="chTxToneType"><option value="0">无</option><option value="1">CTCSS</option><option value="2">DCS-N</option><option value="3">DCS-I</option><option value="4">RAW23</option><option value="5">RAW24</option></select></label>
+        <label class="field"><span>发射亚音值</span><input id="chTxToneValue" type="text" placeholder="CTCSS 88.5 / DCS 023 / 0x1234"></label>
+        <label class="field"><span>PTT-ID</span><select id="chPttId"><option value="0">关闭</option><option value="1">开始</option><option value="2">结束</option><option value="3">开始和结束</option></select></label>
+        <label class="field"><span>信令系统</span><select id="chSignalingSystem"><option value="0">DTMF</option><option value="1">5TONE</option></select></label>
+        <label class="field"><span>APRS PTT</span><select id="chAprsPtt"><option value="0">无</option><option value="1">开始</option><option value="2">结束</option></select></label>
+        <label class="field"><span>APRS 发射信道</span><select id="chAprsTxChannel"><option value="0">当前信道</option><option value="1">APRS 频率 1</option><option value="2">APRS 频率 2</option><option value="3">APRS 频率 3</option><option value="4">APRS 频率 4</option><option value="5">APRS 频率 5</option><option value="6">APRS 频率 6</option><option value="7">APRS 频率 7</option><option value="8">APRS 频率 8</option></select></label>
+        <label class="check-inline"><input id="chBusyLockout" type="checkbox"><span>繁忙禁发</span></label>
+        <label class="check-inline"><input id="chReverse" type="checkbox"><span>频率反转</span></label>
+        <label class="check-inline"><input id="chSignaling" type="checkbox"><span>接收选呼</span></label>
+        <label class="check-inline"><input id="chAprsReceive" type="checkbox"><span>APRS 接收</span></label>
+        </div>
+        <div class="form-error hidden" id="channelError" role="alert"></div>
+        <div class="form-actions"><button class="btn" id="channelCancel" type="button">取消</button><button class="btn btn-primary" id="channelSubmitBtn" type="submit">写入并读回</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="wasm_exec.js"></script>
+  <script src="serial.js"></script>
+  <script src="bluetooth.js"></script>
+  <script src="host.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
