@@ -1921,7 +1921,7 @@
     if (state.bluetoothPanel !== panel) return;
     panel.controller = null;
     if (!result.ok) {
-      setText("bluetoothStatus", errorMessage(result.error));
+      setText("bluetoothStatus", result.canceled ? "已取消连接。" : errorMessage(result.error));
       syncAvailability();
       return;
     }

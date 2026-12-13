@@ -1,6 +1,7 @@
 (() => {
   const bluetooth = navigator.bluetooth;
   const devices = new Map();
+  const notificationSettleMs = 300;
 
   async function scan(service, batteryService) {
     const device = await bluetooth.requestDevice({
@@ -21,6 +22,7 @@
     let disconnected;
     let closed = false;
     let timer;
+    let stage = "建立蓝牙连接";
 
     function onReceive(event) {
       const value = event.target.value;
@@ -45,6 +47,7 @@
         gatt.disconnect();
         throw new Error("蓝牙连接已关闭。");
       }
+      stage = "发现 FF12 写频服务";
       const service = await gatt.getPrimaryService(serviceID);
       tx = await service.getCharacteristic(writeID);
       rx = await service.getCharacteristic(notifyID);
@@ -54,17 +57,21 @@
       if (closed) throw new Error("蓝牙连接已关闭。");
       rx.addEventListener("characteristicvaluechanged", onReceive);
       device.addEventListener("gattserverdisconnected", onDisconnect);
+      stage = "启用 FFF3 应答通知";
       await rx.startNotifications();
+      // The stock K8 app lets the radio settle after subscribing before HELLO.
+      await new Promise((resolve) => setTimeout(resolve, notificationSettleMs));
+      if (closed || !gatt.connected) throw new Error("订阅 FFF3 后电台已断开。");
     };
 
     try {
       const deadline = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("连接蓝牙写频服务超时。")), 15000);
+        timer = setTimeout(() => reject(new Error(`${stage}超时。`)), 15000);
       });
       await Promise.race([connect(), deadline]);
     } catch (error) {
       close();
-      if (error.name === "NotFoundError") throw new Error("该设备没有 K10 Pro 的蓝牙写频服务。");
+      if (error.name === "NotFoundError") throw new Error("该设备缺少 FF12 写频服务或 FFF2/FFF3 特征。");
       throw error;
     } finally {
       clearTimeout(timer);
