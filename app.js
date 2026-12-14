@@ -61,7 +61,7 @@
     messagesLoaded: false,
     dataPane: "scan",
     broadcast: newBroadcastState(),
-    bands: { plan: null, envelopes: [], scope: "active", group: 0, band: null },
+    bands: { plan: null, scope: "active", group: 0, band: null },
     selectedRegionId: "",
     region: null,
     regionPreview: null,
@@ -685,7 +685,7 @@
     state.messages = [];
     state.messagesLoaded = false;
     state.broadcast = newBroadcastState($("broadcastChip").value);
-    state.bands = { plan: null, envelopes: [], scope: "active", group: 0, band: null };
+    state.bands = { plan: null, scope: "active", group: 0, band: null };
     state.currentPicture = null;
     if (state.region) {
       state.region.original = null;
@@ -3676,7 +3676,7 @@
     }
     for (const band of bands) {
       const row = make("tr");
-      const name = make("th", "band-name", BAND_LABELS[band.index] || `频段 ${band.index + 1}`);
+      const name = make("th", "band-name", `频段 ${band.index + 1}`);
       name.scope = "row";
       row.append(name, bandFrequencyCell(band.rxStartHz, band.rxEndHz, band.rxEnabled), bandFrequencyCell(band.txStartHz, band.txEndHz, band.txEnabled));
       if (editable) {
@@ -3712,18 +3712,14 @@
     setFormError("bandRowError", "");
     setHidden("bandRowForm", !band);
     if (!band) return;
-    setText("bandRowTitle", `编辑 ${BAND_LABELS[band.index] || `频段 ${band.index + 1}`}`);
+    setText("bandRowTitle", `编辑频段 ${band.index + 1}`);
     $("bandRxEnabled").checked = band.rxEnabled;
     $("bandTxEnabled").checked = band.txEnabled;
-    const envelope = state.bands.envelopes[band.index];
     for (const [id, hz] of [
       ["bandRxStart", band.rxStartHz], ["bandRxEnd", band.rxEndHz],
       ["bandTxStart", band.txStartHz], ["bandTxEnd", band.txEndHz],
     ]) {
-      const input = $(id);
-      input.min = envelope ? fmtMHz(envelope.startHz) : "";
-      input.max = envelope ? fmtMHz(envelope.endHz) : "";
-      input.value = fmtMHz(hz);
+      $(id).value = fmtMHz(hz);
     }
   }
 
@@ -3784,7 +3780,6 @@
     const result = await runExclusive("读取频率计划", () => call("readBands", {}));
     if (!result.ok && !afterWrite) return false;
     state.bands.plan = result.ok ? result.value?.plan || null : null;
-    state.bands.envelopes = result.ok ? result.value?.envelopes || [] : [];
     state.bands.band = null;
     if (state.bands.scope === "group" && !state.bands.plan?.groups?.[state.bands.group]) {
       state.bands.scope = "active";
