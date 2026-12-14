@@ -2918,7 +2918,8 @@ code,
   }
 }
 
-.mobile-navigation {
+.mobile-navigation,
+.mobile-region-field {
   display: none;
 }
 
@@ -2948,14 +2949,32 @@ code,
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 600px) {
-  [data-portable] .sidebar {
+@media (max-width: 760px), (max-height: 560px) and (pointer: coarse) {
+  [data-portable] {
+    --workspace-inset: 12px;
+  }
+
+  /* Keep a single vertical scroller. Wide tables scroll across inside it. */
+  [data-portable] .app-shell {
+    display: block;
+    overflow: hidden auto;
+    scroll-padding-top: 56px;
+  }
+
+  [data-portable] :is(.content-shell, .workspace) {
+    display: block;
+  }
+
+  [data-portable] .sidebar,
+  [data-portable] .region-layout:has(.mobile-region-field:not(.hidden)) #regionList {
     display: none;
   }
 
   [data-portable] .mobile-navigation {
+    position: sticky;
+    z-index: 4;
+    top: 0;
     display: flex;
-    flex: 0 0 auto;
     align-items: center;
     gap: 10px;
     padding: 6px var(--workspace-inset);
@@ -2966,11 +2985,150 @@ code,
   [data-portable] .mobile-navigation select {
     flex: 1;
     min-width: 0;
-    min-height: 40px;
   }
 
-  [data-portable] :is(.connection-panel, dialog) .btn,
-  [data-portable] .connection-panel select {
+  [data-portable] .main-area {
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+
+  [data-portable] .section-head {
+    flex-wrap: wrap;
+  }
+
+  [data-portable] .view.active:is([data-view="channels"], [data-view="broadcast"]) {
+    height: auto;
+  }
+
+  [data-portable] :is(#channelTableScroll, #broadcastTableScroll) {
+    flex: 0 0 auto;
+  }
+
+  [data-portable] :is(.table-wrap.panel, .nor-table-wrap, .band-table-scroll) {
+    max-width: 100%;
+    min-height: 0;
+    max-height: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  [data-portable] :is(.table-wrap, .band-table-scroll) .data-table:not(.broadcast-table, .nor-map .data-table) {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  [data-portable] .broadcast-settings {
+    max-height: none;
+    overflow: visible;
+  }
+
+  [data-portable] .log-panel.panel {
+    min-height: 0;
+    max-height: 60dvh;
+    overflow: auto;
+  }
+
+  [data-portable] .broadcast-toolbar > .broadcast-bands {
+    height: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  [data-portable] :is(.overview-layout, .band-workspace, .region-layout) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-portable] .band-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  [data-portable] #bandPlanList {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  [data-portable] .band-plan-item {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  [data-portable] .mobile-region-field {
+    display: grid;
+  }
+
+  [data-portable] .region-editor {
+    min-height: 0;
+  }
+
+  [data-portable] .hex-editor {
+    min-height: 10rem;
+  }
+
+  [data-portable] .editor-footer {
+    flex-wrap: wrap;
+  }
+
+  [data-portable] #regionByteInfo {
+    overflow-wrap: anywhere;
+  }
+
+  [data-portable] :is(.btn, .row-btn, .segmented-item, .band-plan-item, select, .input, .field input) {
     min-height: 40px;
+    max-width: 100%;
+  }
+
+  [data-portable] :is(.broadcast-toolbar, .calibration-form) :is(.btn, select, input) {
+    height: auto;
+  }
+
+  [data-portable] :is(.select, .input, .field input:not([type="checkbox"]), .field select, .field textarea,
+      .mobile-navigation select, .channel-cell input:not([type="checkbox"]), .channel-cell select, .hex-editor) {
+    font-size: 16px;
+  }
+
+  [data-portable] :is(.form-actions, .modal-actions) {
+    flex-wrap: wrap;
+  }
+
+  [data-portable] :is(.modal-backdrop, #firmwareWizard) {
+    z-index: 1100;
+    inset: 0;
+    padding: 12px;
+  }
+
+  [data-portable] :is(.modal-card, .portable-file-dialog) {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+  }
+
+  [data-portable] .modal-x {
+    width: 40px;
+    height: 40px;
+  }
+
+  [data-portable] :is(.modal-card, .portable-file-dialog) h2 {
+    overflow-wrap: anywhere;
+  }
+
+  [data-portable] .modal-card h2 {
+    margin-right: 42px;
+  }
+}
+
+@media (max-width: 430px) {
+  [data-portable] .compact-field {
+    grid-template-columns: max-content minmax(0, 1fr);
+    max-width: 100%;
+  }
+
+  [data-portable="browser"] .firmware-port-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-portable="browser"] .firmware-port-row .field {
+    grid-column: 1 / -1;
   }
 }

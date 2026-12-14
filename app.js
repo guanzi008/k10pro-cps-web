@@ -783,7 +783,10 @@
     document.querySelectorAll(".view[data-view]").forEach((view) => {
       view.classList.toggle("active", view.dataset.view === name);
     });
-    if (name !== previousTab) document.querySelector(".main-area").scrollTop = 0;
+    if (name !== previousTab) {
+      document.querySelector(".main-area").scrollTop = 0;
+      if (portableHost) document.querySelector(".app-shell").scrollTop = 0;
+    }
     if (name === "logs") {
       setLogBadge(0);
       const list = $("logList");
@@ -1325,6 +1328,9 @@
     const list = $("regionList");
     if (!list) return;
     clearNode(list);
+    const picker = $("mobileRegion");
+    picker?.replaceChildren(new Option("选择区域", ""));
+    picker?.closest(".mobile-region-field").classList.remove("hidden");
     const regions = Array.isArray(state.boot?.regions) ? state.boot.regions : [];
     const groups = new Map();
     for (const region of regions) {
@@ -1335,6 +1341,8 @@
     for (const [category, items] of groups) {
       const group = make("div", "region-group");
       group.append(make("div", "region-group-title", category));
+      const options = document.createElement("optgroup");
+      options.label = category;
       for (const region of items) {
         const button = make("button", "region-item", "");
         button.type = "button";
@@ -1348,13 +1356,17 @@
         if (region.expert) button.append(make("span", "region-badge", "工程"));
         button.addEventListener("click", () => void selectRegion(region.id));
         group.append(button);
+        options.append(new Option(region.name, region.id));
       }
       list.append(group);
+      picker?.append(options);
     }
     highlightRegion();
   }
 
   function highlightRegion() {
+    const picker = $("mobileRegion");
+    if (picker) picker.value = state.selectedRegionId || "";
     document.querySelectorAll(".region-item[data-region]").forEach((button) => {
       button.classList.toggle("selected", button.dataset.region === state.selectedRegionId);
     });
@@ -1396,7 +1408,7 @@
     const info = state.region?.info || null;
     setText("regionCategory", info ? info.category || "配置区域" : "选择区域");
     setText("regionTitle", info ? info.name : "尚未读取");
-    setText("regionDescription", info ? info.description : "从左侧选择区域，然后读取当前字节。");
+    setText("regionDescription", info ? info.description : "选择区域后读取当前字节。");
     const editor = $("regionHex");
     if (!editor) return;
     if (!info) {
@@ -1411,11 +1423,11 @@
       if (editor.value !== formatHex(state.region.draft, state.region.info.address)) {
         editor.value = formatHex(state.region.draft, state.region.info.address);
       }
-      editor.disabled = !writable() || deviceBusy();
-    } else {
+    } else if (!state.region.original) {
       editor.value = "";
-      editor.disabled = true;
     }
+    editor.disabled = !state.region.original;
+    editor.readOnly = !writable() || deviceBusy();
     renderRegionMeta();
     updateRegionByteInfo();
     if (state.region.preview) setRegionMode("已预检", "chip-warning");
@@ -1502,7 +1514,7 @@
     } catch (error) {
       state.region.draft = null;
       state.region.parseValid = false;
-      state.region.dirty = false;
+      state.region.dirty = true;
       updateRegionByteInfo(errorMessage(error));
       setRegionMode("十六进制错误", "chip-danger");
     }
@@ -3985,10 +3997,14 @@
       handle.draggable = !busy && canWrite;
     });
     setDisabled("readRegionBtn", busy || !canRead || !region?.info);
-    setDisabled("resetRegionBtn", busy || !region?.draft);
+    setDisabled("resetRegionBtn", busy || !region?.original);
     setDisabled("previewRegionBtn", busy || !canWrite || !hasRegionDraft);
     const editor = $("regionHex");
-    if (editor) editor.disabled = busy || !canWrite || !region?.draft;
+    if (editor) {
+      editor.disabled = !region?.original;
+      editor.readOnly = busy || !canWrite;
+    }
+    setDisabled("mobileRegion", busy);
     setDisabled("saveBackupBtn", busy || !canRead);
     setDisabled("chooseBackupBtn", busy);
     setDisabled("restoreBackupBtn", busy || !isConnected || !canWrite || !state.backup);
@@ -4371,6 +4387,10 @@
     $("readRegionBtn").addEventListener("click", () => void readRegion());
     $("resetRegionBtn").addEventListener("click", resetRegionDraft);
     $("previewRegionBtn").addEventListener("click", () => void previewAndWriteRegion());
+    $("mobileRegion")?.addEventListener("change", async ({ currentTarget }) => {
+      await selectRegion(currentTarget.value);
+      currentTarget.value = state.selectedRegionId || "";
+    });
     $("regionHex").addEventListener("input", handleRegionInput);
     $("backupFullWindow").addEventListener("change", syncAvailability);
     $("saveBackupBtn").addEventListener("click", () => void saveBackup());

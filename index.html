@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>UV-K10 Pro 写频</title>
   <link rel="stylesheet" href="style.css">
@@ -263,7 +263,7 @@
               <div><h1>频率模式（VFO）</h1></div>
               <div class="section-actions"><button class="btn" id="readVfoBtn" type="button">读取 VFO</button></div>
             </div>
-            <div class="table-wrap panel flush">
+            <div class="table-wrap panel flush" tabindex="0" role="region" aria-label="VFO 列表">
               <table class="data-table">
                 <thead><tr><th>位置</th><th>名称</th><th>接收频率</th><th>模式</th><th>功率</th><th>带宽</th><th>状态</th><th class="actions-col">操作</th></tr></thead>
                 <tbody id="vfoTableBody"><tr><td colspan="8"><div class="empty-state">连接电台或打开 DAT 后点击“读取 VFO”。</div></td></tr></tbody>
@@ -379,7 +379,7 @@
                   <div id="messageDetail" class="summary-block"></div>
                 </article>
               </div>
-              <div class="table-wrap panel flush message-table-wrap">
+              <div class="table-wrap panel flush message-table-wrap" tabindex="0" role="region" aria-label="预置短信列表">
                 <table class="data-table"><thead><tr><th>#</th><th>启用</th><th>索引原值</th><th>CPS 可见</th><th>文本</th></tr></thead><tbody id="messageTableBody"><tr><td colspan="5"><div class="empty-state">读取后显示 64 条记录。</div></td></tr></tbody></table>
               </div>
             </div>
@@ -463,7 +463,7 @@
                   <button class="btn" id="saveBandGroupBtn" type="submit" disabled>保存方案设置</button>
                   <div class="form-error hidden" id="bandGroupError" role="alert"></div>
                 </form>
-                <div class="band-table-scroll">
+                <div class="band-table-scroll" tabindex="0" role="region" aria-labelledby="bandTableTitle">
                   <table class="data-table band-table" aria-labelledby="bandTableTitle">
                     <thead><tr><th scope="col">频段</th><th scope="col">接收范围（MHz）</th><th scope="col">发射范围（MHz）</th><th scope="col" class="band-edit-col" id="bandActionHead">操作</th></tr></thead>
                     <tbody id="bandTableBody"></tbody>
@@ -506,10 +506,14 @@
               <div class="section-actions"><span class="chip" id="regionModeChip">未载入</span></div>
             </div>
             <div class="region-layout">
+              <label class="field mobile-region-field hidden">
+                <span>配置区域</span>
+                <select id="mobileRegion"><option value="">选择区域</option></select>
+              </label>
               <aside class="region-list panel flush" id="regionList"></aside>
               <section class="panel region-editor">
                 <div class="panel-head">
-                  <div><span class="region-category" id="regionCategory"></span><h2 id="regionTitle">尚未读取</h2><p id="regionDescription">从左侧选择区域，然后读取当前字节。</p></div>
+                  <div><span class="region-category" id="regionCategory"></span><h2 id="regionTitle">尚未读取</h2><p id="regionDescription">选择区域后读取当前字节。</p></div>
                   <div class="panel-head-actions">
                     <button class="btn" id="readRegionBtn" type="button" disabled>读取当前区域</button>
                     <button class="btn" id="resetRegionBtn" type="button" disabled>撤销编辑</button>
