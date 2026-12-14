@@ -247,7 +247,6 @@ code,
 
 .panel.flush {
   padding: 0;
-  overflow: hidden;
 }
 
 .panel-head {
@@ -719,7 +718,7 @@ code,
 
 :is(#channelTableScroll, #broadcastTableScroll) {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 8rem;
   max-height: none;
   overflow: auto;
   scrollbar-gutter: stable;
@@ -896,18 +895,28 @@ code,
   text-align: center;
 }
 
+.view.active[data-view="regions"] {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+[data-view="regions"] > .section-head {
+  flex: 0 0 auto;
+}
+
 .region-layout {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
+  grid-template-columns: clamp(150px, 24vw, 220px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 12rem;
+  gap: 10px;
 }
 
 .region-list {
-  max-height: calc(100vh - 230px);
-  min-height: 480px;
-  padding: 9px;
-  overflow-y: auto;
+  overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .region-group + .region-group {
@@ -977,8 +986,13 @@ code,
 
 .region-editor {
   display: flex;
-  min-height: 480px;
+  min-width: 0;
   flex-direction: column;
+  overflow: auto;
+}
+
+.region-editor > :not(.hex-editor) {
+  flex-shrink: 0;
 }
 
 .region-meta {
@@ -998,7 +1012,7 @@ code,
 .hex-editor {
   flex: 1 1 auto;
   width: 100%;
-  min-height: 330px;
+  min-height: 10rem;
   padding: 13px;
   resize: vertical;
   border: 1px solid var(--border-strong);
@@ -1027,6 +1041,7 @@ code,
 
 .editor-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -1579,15 +1594,6 @@ code,
   .security-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .region-layout {
-    grid-template-columns: 210px minmax(0, 1fr);
-  }
-
-  .region-list {
-    max-height: none;
-  }
-
 }
 
 @media (max-width: 760px) {
@@ -1600,7 +1606,6 @@ code,
     justify-content: flex-start;
   }
 
-  .region-layout,
   .form-grid,
   .security-summary {
     grid-template-columns: 1fr;
@@ -1953,11 +1958,6 @@ code,
   min-height: 84px;
   padding: 14px;
   font-size: 11px;
-}
-
-.region-layout {
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 10px;
 }
 
 .setting-field {
@@ -2671,6 +2671,7 @@ code,
 .band-workspace {
   display: grid;
   grid-template-columns: clamp(156px, 16vw, 196px) minmax(0, 1fr);
+  overflow: hidden;
 }
 
 .band-sidebar {
@@ -2996,12 +2997,13 @@ code,
     flex-wrap: wrap;
   }
 
-  [data-portable] .view.active:is([data-view="channels"], [data-view="broadcast"]) {
+  [data-portable] .view.active:is([data-view="channels"], [data-view="broadcast"], [data-view="regions"]) {
     height: auto;
   }
 
   [data-portable] :is(#channelTableScroll, #broadcastTableScroll) {
     flex: 0 0 auto;
+    min-height: 0;
   }
 
   [data-portable] :is(.table-wrap.panel, .nor-table-wrap, .band-table-scroll) {
@@ -3038,6 +3040,11 @@ code,
     grid-template-columns: minmax(0, 1fr);
   }
 
+  [data-portable] .region-layout {
+    grid-template-rows: none;
+    min-height: 0;
+  }
+
   [data-portable] .band-sidebar {
     border-right: 0;
     border-bottom: 1px solid var(--border);
@@ -3059,15 +3066,7 @@ code,
   }
 
   [data-portable] .region-editor {
-    min-height: 0;
-  }
-
-  [data-portable] .hex-editor {
-    min-height: 10rem;
-  }
-
-  [data-portable] .editor-footer {
-    flex-wrap: wrap;
+    overflow: visible;
   }
 
   [data-portable] #regionByteInfo {
