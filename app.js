@@ -1835,6 +1835,42 @@
     addLog("success", `恢复统计：区域 ${stats.regionsWritten || 0}，区域块 ${stats.regionBlocksWritten || 0}，信道 ${stats.channelsWritten || 0}，资源 ${stats.resourceBytes || 0} B。`);
   }
 
+  async function repairResources(restore = false) {
+    const title = restore ? "恢复修复前资源" : "修复选中的资源";
+    const components = [...document.querySelectorAll("[data-repair-resource]:checked")].map((input) => input.value);
+    const summary = $("resourceRepairSummary");
+    setHidden(summary, true);
+    const result = await runExclusive("检查资源扇区", () => call("previewResourceRepair", { components, restore }));
+    if (!result.ok) return;
+    const { token, components: names, changedSectors, changedBytes, sourcePath, sourcePort, version } = result.value;
+    const rows = [
+      ["项目", names.join("、")],
+      ["差异", changedSectors ? `${fmtInt(changedSectors)} 个扇区 · ${fmtBytes(changedBytes)}` : "内容一致，无需写入"],
+    ];
+    if (sourcePath) rows.push(["恢复来源", basename(sourcePath)]);
+    renderSummary(summary, rows);
+    setHidden(summary, false);
+    if (!changedSectors) return;
+    const backup = await runExclusive("保存资源修复前备份", () => call("saveResourceRepairBackup", { token }));
+    if (!backup.ok) return;
+    const backupName = basename(backup.value.path);
+    rows.push(["写前备份", backupName]);
+    renderSummary(summary, rows);
+    const destination = `${state.status?.port || "当前电台"} · ${version}`;
+    const source = sourcePath ? `来源 ${basename(sourcePath)} · ${sourcePort || "原备份电台"}\n请确认备份来自当前电台。\n` : "";
+    const confirmed = await askConfirm({
+      title,
+      body: `${source}目标 ${destination}\n项目 ${names.join("、")}，共 ${fmtInt(changedSectors)} 个扇区。\n请确认已保存 ${backupName}。确认后写入并逐扇区读回校验。`,
+      okLabel: restore ? "恢复资源" : "修复资源",
+    });
+    if (!confirmed) return;
+    const written = await runExclusive(title, () => call("writeResourceRepair", { token }));
+    if (!written.ok) return;
+    rows.push(["结果", `${fmtInt(written.value.sectors)} 个扇区已写入并通过回读校验`]);
+    renderSummary(summary, rows, ["重新开机后可检查字库、广播和 APRS 显示。"]);
+    toast("success", restore ? "资源恢复完成" : "资源修复完成", `${fmtInt(written.value.sectors)} 个扇区已校验。`);
+  }
+
   function renderDeviceDetails() {
     const status = state.status;
     const info = state.deviceInfo;
@@ -4003,6 +4039,14 @@
     setDisabled("saveBackupBtn", busy || !canRead);
     setDisabled("chooseBackupBtn", busy);
     setDisabled("restoreBackupBtn", busy || !isConnected || !canWrite || !state.backup);
+    const resourceRepairSupported = isConnected && !offline && status.version === state.boot?.officialVersion;
+    const hasRepairSelection = Boolean(document.querySelector("[data-repair-resource]:checked"));
+    setDisabled("repairResourcesBtn", busy || !canWrite || !resourceRepairSupported || !hasRepairSelection);
+    setDisabled("restoreRepairBackupBtn", busy || !canWrite || !resourceRepairSupported);
+    document.querySelectorAll("[data-repair-resource]").forEach((input) => { input.disabled = busy; });
+    setText("resourceRepairHelp", resourceRepairSupported
+      ? "选择要修复的项目。有差异时备份对应扇区，确认后写入并读回。"
+      : `连接原厂中文 ${state.boot?.officialVersion || "8.01.49"} 电台后，可核对并恢复所选资源。`);
     if (offline && $("backupFullWindow")) $("backupFullWindow").checked = false;
     const fullBackup = Boolean($("backupFullWindow")?.checked);
     setDisabled("backupFullWindow", busy || offline);
@@ -4391,6 +4435,9 @@
     $("saveBackupBtn").addEventListener("click", () => void saveBackup());
     $("chooseBackupBtn").addEventListener("click", () => void chooseBackup());
     $("restoreBackupBtn").addEventListener("click", () => void restoreBackup());
+    $("repairResourcesBtn").addEventListener("click", () => void repairResources());
+    $("restoreRepairBackupBtn").addEventListener("click", () => void repairResources(true));
+    document.querySelectorAll("[data-repair-resource]").forEach((input) => input.addEventListener("change", syncAvailability));
     $("chooseFirmwareBtn").addEventListener("click", () => void chooseFirmware());
     $("openFirmwareWizardBtn").addEventListener("click", openFirmwareWizard);
     $("firmwareReviewChooseBtn").addEventListener("click", () => void chooseFirmware());

@@ -550,6 +550,17 @@
                 </div>
               </article>
             </div>
+            <article class="panel">
+              <div class="panel-head"><div><h2>资源修复</h2><p id="resourceRepairHelp">连接原厂中文 8.01.49 电台后，可核对并恢复所选资源。</p></div></div>
+              <label class="check-row"><input type="checkbox" value="fonts" data-repair-resource><span>字库</span></label>
+              <label class="check-row"><input type="checkbox" value="si4732" data-repair-resource><span>Si4732 补丁</span></label>
+              <label class="check-row"><input type="checkbox" value="aprs" data-repair-resource><span>APRS 图标名称表</span></label>
+              <div class="button-row">
+                <button class="btn btn-primary" id="repairResourcesBtn" type="button" disabled>检查并修复…</button>
+                <button class="btn" id="restoreRepairBackupBtn" type="button" disabled>从修复备份恢复…</button>
+              </div>
+              <div class="summary-block hidden" id="resourceRepairSummary" aria-live="polite"></div>
+            </article>
             <article class="panel calibration-backup">
               <div class="panel-head"><div><h2>独立校准文件</h2><p>保存同一台电台的 4 KiB 原始校准扇区。</p></div><button class="btn" id="saveCalibrationBtn" type="button">备份校准文件…</button></div>
               <div class="summary-block hidden" id="calibrationBackupSummary"></div>
