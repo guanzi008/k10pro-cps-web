@@ -1842,7 +1842,7 @@
     setHidden(summary, true);
     const result = await runExclusive("检查资源扇区", () => call("previewResourceRepair", { components, restore }));
     if (!result.ok) return;
-    const { token, components: names, changedSectors, changedBytes, sourcePath, sourcePort, version } = result.value;
+    const { token, components: names, changedSectors, changedBytes, sourcePath, sourcePort, sourceVersion, version } = result.value;
     const rows = [
       ["项目", names.join("、")],
       ["差异", changedSectors ? `${fmtInt(changedSectors)} 个扇区 · ${fmtBytes(changedBytes)}` : "内容一致，无需写入"],
@@ -1857,7 +1857,7 @@
     rows.push(["写前备份", backupName]);
     renderSummary(summary, rows);
     const destination = `${state.status?.port || "当前电台"} · ${version}`;
-    const source = sourcePath ? `来源 ${basename(sourcePath)} · ${sourcePort || "原备份电台"}\n请确认备份来自当前电台。\n` : "";
+    const source = sourcePath ? `来源 ${basename(sourcePath)} · ${sourcePort || "原备份电台"} · ${sourceVersion}\n请确认备份来自当前电台。\n` : "";
     const confirmed = await askConfirm({
       title,
       body: `${source}目标 ${destination}\n项目 ${names.join("、")}，共 ${fmtInt(changedSectors)} 个扇区。\n请确认已保存 ${backupName}。确认后写入并逐扇区读回校验。`,
@@ -4039,14 +4039,14 @@
     setDisabled("saveBackupBtn", busy || !canRead);
     setDisabled("chooseBackupBtn", busy);
     setDisabled("restoreBackupBtn", busy || !isConnected || !canWrite || !state.backup);
-    const resourceRepairSupported = isConnected && !offline && status.version === state.boot?.officialVersion;
+    const resourceRepairSupported = isConnected && !offline && writeVersionSupported;
     const hasRepairSelection = Boolean(document.querySelector("[data-repair-resource]:checked"));
     setDisabled("repairResourcesBtn", busy || !canWrite || !resourceRepairSupported || !hasRepairSelection);
     setDisabled("restoreRepairBackupBtn", busy || !canWrite || !resourceRepairSupported);
     document.querySelectorAll("[data-repair-resource]").forEach((input) => { input.disabled = busy; });
     setText("resourceRepairHelp", resourceRepairSupported
       ? "选择要修复的项目。有差异时备份对应扇区，确认后写入并读回。"
-      : `连接原厂中文 ${state.boot?.officialVersion || "8.01.49"} 电台后，可核对并恢复所选资源。`);
+      : "连接原厂中文 8.01.xx 电台后，可核对并恢复所选资源。");
     if (offline && $("backupFullWindow")) $("backupFullWindow").checked = false;
     const fullBackup = Boolean($("backupFullWindow")?.checked);
     setDisabled("backupFullWindow", busy || offline);
