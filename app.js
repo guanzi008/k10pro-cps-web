@@ -433,7 +433,7 @@
     if (status.canWrite) return "可写 · 凭据区在认证页修改";
     if (status.authenticationRequired && !status.authenticated) return "需要编程密码";
     if (Number(status.passwordValid) !== 0 && Number(status.passwordValid) !== 1) return `密码状态 0x${Number(status.passwordValid || 0).toString(16).toUpperCase().padStart(2, "0")} · 不发送猜测密码`;
-    if (!status.writeVersionSupported) return status.version === "8.02.16" ? "APP 8.02.16 支持认证但只读" : "当前版本不在 8.01.x 写频范围";
+    if (!status.writeVersionSupported) return "当前版本只允许读取，写频支持 8.01.xx 和 8.02.xx";
     return "当前状态不可写";
   }
 
@@ -448,7 +448,7 @@
     setText("securityAuthState", !isConnected ? "未连接" : offline ? "离线工程不适用" : authRequired ? "需要认证" : status.authenticated ? "已认证 · 本次会话有效" : "无需认证");
     setText("securityLockState", !isConnected || offline ? "不适用" : startLock === 0 ? "未报告锁定" : `保护中（0x${startLock.toString(16).toUpperCase().padStart(2, "0")}）`);
     setText("securityVersionState", !isConnected ? "未知" : `${status.version || "?"} · 参数版本 ${Number(status.paramsVersion || 0)}`);
-    setText("securityWriteState", !isConnected ? "未知" : offline ? "离线可编辑" : status.writeVersionSupported ? (status.canWrite ? "8.01.x · 可写" : "8.01.x · 等待权限") : "只读版本");
+    setText("securityWriteState", !isConnected ? "未知" : offline ? "离线可编辑" : status.writeVersionSupported ? (status.canWrite ? "可写" : "等待权限") : "只读版本");
     setText("securityWritableNote", writableNote(status));
     let startupHint = "连接电台后查看保护状态。";
     if (isConnected && !offline) {
@@ -4046,7 +4046,7 @@
     document.querySelectorAll("[data-repair-resource]").forEach((input) => { input.disabled = busy; });
     setText("resourceRepairHelp", resourceRepairSupported
       ? "选择要修复的项目。有差异时备份对应扇区，确认后写入并读回。"
-      : "连接原厂中文 8.01.xx 电台后，可核对并恢复所选资源。");
+      : "连接原厂 8.01.xx 或 8.02.xx 电台后，可核对并恢复所选资源。");
     if (offline && $("backupFullWindow")) $("backupFullWindow").checked = false;
     const fullBackup = Boolean($("backupFullWindow")?.checked);
     setDisabled("backupFullWindow", busy || offline);
@@ -4622,7 +4622,7 @@
       return;
     }
     if (!state.status?.rebootSupported) {
-      toast("warning", "当前连接不支持重启", "APP 8.01.x 在线电台支持 0x05DD。");
+      toast("warning", "当前连接不支持重启", "请使用 USB 连接 8.01.xx 或 8.02.xx 电台。");
       return;
     }
     const expected = "REBOOT";
