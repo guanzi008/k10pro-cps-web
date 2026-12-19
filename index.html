@@ -93,6 +93,15 @@
                 <button class="overview-link" type="button" data-goto="backup">备份与恢复<span aria-hidden="true">›</span></button>
               </article>
             </div>
+            <article class="panel overview-downloads" aria-labelledby="downloadsTitle">
+              <div class="panel-head"><h2 id="downloadsTitle">下载客户端</h2></div>
+              <div class="button-row">
+                <a class="btn" href="https://obs22.odata.cc/gitea/odatacc/k10pro-cps/releases/download/latest/k10pro-cps-windows-amd64.exe">Windows x64</a>
+                <a class="btn" href="https://obs22.odata.cc/gitea/odatacc/k10pro-cps/releases/download/latest/k10pro-cps-linux-amd64">Linux x64</a>
+                <a class="btn" href="https://obs22.odata.cc/gitea/odatacc/k10pro-cps/releases/download/latest/k10pro-cps-linux-arm64">Linux ARM64</a>
+                <a class="btn" href="https://obs22.odata.cc/gitea/odatacc/k10pro-cps/releases/download/latest/k10pro-cps-android.apk">安卓 APK</a>
+              </div>
+            </article>
           </section>
 
           <section class="view" data-view="nor">
@@ -760,7 +769,7 @@
         <label class="field"><span>PTT-ID</span><select id="chPttId"><option value="0">关闭</option><option value="1">开始</option><option value="2">结束</option><option value="3">开始和结束</option></select></label>
         <label class="field"><span>信令系统</span><select id="chSignalingSystem"><option value="0">DTMF</option><option value="1">5TONE</option></select></label>
         <label class="field"><span>APRS PTT</span><select id="chAprsPtt"><option value="0">无</option><option value="1">开始</option><option value="2">结束</option></select></label>
-        <label class="field"><span>APRS 发射信道</span><select id="chAprsTxChannel"><option value="0">当前信道</option><option value="1">APRS 频率 1</option><option value="2">APRS 频率 2</option><option value="3">APRS 频率 3</option><option value="4">APRS 频率 4</option><option value="5">APRS 频率 5</option><option value="6">APRS 频率 6</option><option value="7">APRS 频率 7</option><option value="8">APRS 频率 8</option></select></label>
+        <label class="field"><span>APRS 发射信道</span><select id="chAprsTxChannel"></select></label>
         <label class="check-inline"><input id="chBusyLockout" type="checkbox"><span>繁忙禁发</span></label>
         <label class="check-inline"><input id="chReverse" type="checkbox"><span>频率反转</span></label>
         <label class="check-inline"><input id="chSignaling" type="checkbox"><span>接收选呼</span></label>

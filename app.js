@@ -799,6 +799,12 @@
     return `CH${String(number).padStart(3, "0")}`;
   }
 
+  function aprsTxChannelChoices() {
+    const choices = [[0, "当前信道"], ...Array.from({ length: 8 }, (_, index) => [index + 1, `APRS 频率 ${index + 1}`])];
+    if (state.status?.aprsTxChannelABSupported) choices.push([9, "对应信道 A"], [10, "对应信道 B"]);
+    return choices;
+  }
+
   function channelColumns() {
     const options = (labels) => labels.map((label, index) => [index, label]);
     return [
@@ -822,7 +828,7 @@
       { key: "pttId", label: "PTT-ID", choices: options(["关闭", "开始", "结束", "开始和结束"]) },
       { key: "signalingSystem", label: "信令", choices: options(["DTMF", "5TONE"]) },
       { key: "aprsPtt", label: "APRS PTT", choices: options(["关闭", "开始", "结束"]) },
-      { key: "aprsTxChannel", label: "APRS 发射", choices: options(["当前信道", ...Array.from({ length: 8 }, (_, i) => i + 1)]) },
+      { key: "aprsTxChannel", label: "APRS 发射", choices: aprsTxChannelChoices() },
       { key: "aprsReceive", label: "APRS 接收", checkbox: true },
     ];
   }
@@ -1240,7 +1246,10 @@
     $("chPttId").value = String(channel.pttId ?? 0);
     $("chSignalingSystem").value = String(channel.signalingSystem ?? 0);
     $("chAprsPtt").value = String(channel.aprsPtt ?? 0);
-    $("chAprsTxChannel").value = String(channel.aprsTxChannel ?? 0);
+    const aprsChannel = String(channel.aprsTxChannel ?? 0);
+    const choices = makeGridControl({ choices: aprsTxChannelChoices() }, aprsChannel);
+    $("chAprsTxChannel").replaceChildren(...choices.options);
+    $("chAprsTxChannel").value = aprsChannel;
     $("chBusyLockout").checked = Boolean(channel.busyLockout);
     $("chReverse").checked = Boolean(channel.reverse);
     $("chSignaling").checked = Boolean(channel.signaling);
@@ -2877,7 +2886,11 @@
     const groupStatus = make("span", "muted", `${fields.length} 个字段`);
     if (selectedGroup === "advanced") groupStatus.id = "hiddenSettingsState";
     head.append(make("h2", "", groupInfo?.label || selectedGroup), groupStatus);
-    container.append(head, grid);
+    container.append(head);
+    if (selectedGroup === "aprs" && state.status?.aprsTxChannelABSupported) {
+      container.append(make("p", "muted", "每条信道或 VFO 的 APRS 发射信道可选择对应信道 A 或 B。"));
+    }
+    container.append(grid);
     renderSummary($("settingsSummary"), [
       ["分组", groupInfo?.label || selectedGroup],
       ["字段数", fmtInt(fields.length)],

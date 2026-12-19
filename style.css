@@ -2668,6 +2668,19 @@ code,
   line-height: 1;
 }
 
+.overview-downloads {
+  display: none;
+}
+
+[data-portable="browser"] .overview-downloads {
+  display: block;
+  margin-block-start: 14px;
+}
+
+.overview-downloads .btn {
+  text-decoration: none;
+}
+
 .band-workspace {
   display: grid;
   grid-template-columns: clamp(156px, 16vw, 196px) minmax(0, 1fr);
